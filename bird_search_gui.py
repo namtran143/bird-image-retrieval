@@ -1,9 +1,7 @@
 import argparse
-import json
 import os
 import sqlite3
 import tkinter as tk
-import time
 from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
@@ -44,27 +42,6 @@ except Exception:
     ADAPTIVE_PROTOTYPE_MARGIN = 0.02
 
 
-DEBUG_LOG_PATH = "/Users/minhtuansfile/HoangTuan_Code/CSDL_DPT/.cursor/debug-9afddb.log"
-DEBUG_SESSION_ID = "9afddb"
-
-
-def _agent_debug_log(run_id: str, hypothesis_id: str, location: str, message: str, data: dict[str, Any]) -> None:
-    # #region agent log
-    payload = {
-        "sessionId": DEBUG_SESSION_ID,
-        "runId": run_id,
-        "hypothesisId": hypothesis_id,
-        "location": location,
-        "message": message,
-        "data": data,
-        "timestamp": int(time.time() * 1000),
-    }
-    try:
-        with open(DEBUG_LOG_PATH, "a", encoding="utf-8") as f:
-            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
-    # #endregion
 
 
 def _load_faiss():
@@ -176,13 +153,6 @@ class BirdImageSearchApp:
                 "min_per_species": int(minmax["min_per_species"]) if minmax and minmax["min_per_species"] is not None else 0,
                 "max_per_species": int(minmax["max_per_species"]) if minmax and minmax["max_per_species"] is not None else 0,
             }
-            _agent_debug_log(
-                run_id="post-fix",
-                hypothesis_id="H8",
-                location="bird_search_gui.py:_get_dataset_stats",
-                message="Indexed dataset coverage",
-                data=stats,
-            )
             return stats
         except Exception:
             return {"total_rows": 0, "total_species": 0, "min_per_species": 0, "max_per_species": 0}
@@ -320,33 +290,6 @@ class BirdImageSearchApp:
                     "fused": float(payload.get("fused_similarity", 0.0)),
                 }
                 break
-        _agent_debug_log(
-            run_id=run_id,
-            hypothesis_id="H4",
-            location="bird_search_gui.py:_rerank_multi_tier",
-            message="Tier fusion diagnostics",
-            data={
-                "candidate_count": len(out),
-                "weights": {"tier1": float(w1), "tier2": float(w2), "tier3": float(w3)},
-                "prototype_top": {
-                    "class_id": self._class_proto_top_id,
-                    "score": float(self._class_proto_top_score),
-                    "margin": float(self._class_proto_margin),
-                },
-                "adaptive_weight_examples": adaptive_payload[:3],
-                "tier2_norm_span": [float(min(t2_norm)) if t2_norm else 0.0, float(max(t2_norm)) if t2_norm else 0.0],
-                "top3_after_fusion": [
-                    {
-                        "filename": str(x.get("filename", "")),
-                        "species": str(x.get("species_name", "")),
-                        "fused": float(x.get("fused_similarity", 0.0)),
-                        "tier2_raw": float(x.get("sim_tier2", 0.0)),
-                    }
-                    for x in out[:3]
-                ],
-                "groove_diag": groove_diag,
-            },
-        )
         return out[: self.top_k]
 
     def _confidence_flags(self, path: str, tier2_candidates: list[dict[str, Any]]) -> dict[str, Any]:
@@ -698,20 +641,6 @@ class BirdImageSearchApp:
         mean_top = np.mean(np.stack(vecs, axis=0), axis=0).astype(np.float32)
         expanded = AQE_ALPHA * query_feat + (1.0 - AQE_ALPHA) * mean_top
         expanded = expanded / (np.linalg.norm(expanded) + 1e-8)
-        _agent_debug_log(
-            run_id="pre-fix",
-            hypothesis_id="H2",
-            location="bird_search_gui.py:_apply_query_expansion",
-            message="AQE query drift check",
-            data={
-                "first_pass_size": len(first_pass),
-                "alpha": float(AQE_ALPHA),
-                "query_norm_before": float(np.linalg.norm(query_feat)),
-                "mean_top_norm": float(np.linalg.norm(mean_top)),
-                "expanded_norm": float(np.linalg.norm(expanded)),
-                "cos_query_to_expanded": float(np.dot(query_feat, expanded) / ((np.linalg.norm(query_feat) + 1e-8) * (np.linalg.norm(expanded) + 1e-8))),
-            },
-        )
         return expanded
 
     def _apply_diffusion(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -739,24 +668,6 @@ class BirdImageSearchApp:
             merged["similarity"] = (1.0 - DIFFUSION_ALPHA) * raw + DIFFUSION_ALPHA * float(propagated[pos])
             out.append(merged)
         out.sort(key=lambda x: float(x.get("similarity", 0.0)), reverse=True)
-        _agent_debug_log(
-            run_id="pre-fix",
-            hypothesis_id="H2",
-            location="bird_search_gui.py:_apply_diffusion",
-            message="Diffusion rank shift check",
-            data={
-                "input_size": len(items),
-                "diffusion_alpha": float(DIFFUSION_ALPHA),
-                "top3_after_diffusion": [
-                    {
-                        "filename": str(x.get("filename", "")),
-                        "species": str(x.get("species_name", "")),
-                        "similarity": float(x.get("similarity", 0.0)),
-                    }
-                    for x in out[:3]
-                ],
-            },
-        )
         return out
 
     def _part_based_adjust(self, query_path: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -781,26 +692,6 @@ class BirdImageSearchApp:
             merged["sim_base_before_part"] = float(base)
             out.append(merged)
         out.sort(key=lambda x: float(x.get("similarity", 0.0)), reverse=True)
-        _agent_debug_log(
-            run_id="pre-fix",
-            hypothesis_id="H3",
-            location="bird_search_gui.py:_part_based_adjust",
-            message="Part-based adjustment impact",
-            data={
-                "input_size": len(items),
-                "weights": [float(v) for v in weights.tolist()],
-                "top3_after_part_adjust": [
-                    {
-                        "filename": str(x.get("filename", "")),
-                        "species": str(x.get("species_name", "")),
-                        "base": float(x.get("sim_base_before_part", 0.0)),
-                        "sim_part": float(x.get("sim_part", 0.0)),
-                        "final_similarity": float(x.get("similarity", 0.0)),
-                    }
-                    for x in out[:3]
-                ],
-            },
-        )
         return out
 
     def _render_results(self, items: list[dict[str, Any]]) -> None:
@@ -856,28 +747,6 @@ class BirdImageSearchApp:
             items.sort(key=lambda x: x["similarity"], reverse=True)
         else:
             items.sort(key=lambda x: x["distance"])
-        _agent_debug_log(
-            run_id="pre-fix",
-            hypothesis_id="H1",
-            location="bird_search_gui.py:_search_top_k",
-            message="First-stage retrieval stats",
-            data={
-                "backend": "faiss",
-                "use_cosine": bool(self.use_cosine),
-                "query_dim": int(query_feat.shape[0]),
-                "query_norm": float(np.linalg.norm(query_feat)),
-                "request_k": int(request_k),
-                "top3": [
-                    {
-                        "filename": str(x.get("filename", "")),
-                        "species": str(x.get("species_name", "")),
-                        "similarity": float(x.get("similarity", 0.0)) if self.use_cosine else None,
-                        "distance": float(x.get("distance", 0.0)) if not self.use_cosine else None,
-                    }
-                    for x in items[:3]
-                ],
-            },
-        )
         return items
 
     def _search_top_k_numpy(self, query_feat: np.ndarray, top_k_override: int | None = None) -> list[dict[str, Any]]:
@@ -917,18 +786,6 @@ class BirdImageSearchApp:
             self._init_numpy_backend()
         self.status_var.set("Dang trich xuat dac trung va tim kiem...")
         self.root.update_idletasks()
-        _agent_debug_log(
-            run_id="pre-fix",
-            hypothesis_id="H5",
-            location="bird_search_gui.py:search",
-            message="Search started",
-            data={
-                "query_path": os.path.abspath(path),
-                "metric": "cosine" if self.use_cosine else "l2",
-                "is_external_query": os.path.abspath(path).replace("\\", "/").find("/dataset_processed/images/") < 0,
-                "configured_top_k": int(self.top_k),
-            },
-        )
 
         try:
             src_img = Image.open(path).convert("RGB")
@@ -939,20 +796,6 @@ class BirdImageSearchApp:
 
             query_feat = self.embedder.embed_image(path)
             self._compute_prototype_scores(query_feat)
-            _agent_debug_log(
-                run_id="pre-fix",
-                hypothesis_id="H1",
-                location="bird_search_gui.py:search",
-                message="Query embedding extracted",
-                data={
-                    "query_dim": int(query_feat.shape[0]),
-                    "query_norm": float(np.linalg.norm(query_feat)),
-                    "query_head8": [float(v) for v in query_feat[:8].tolist()],
-                    "prototype_top_class": self._class_proto_top_id,
-                    "prototype_top_score": float(self._class_proto_top_score),
-                    "prototype_margin": float(self._class_proto_margin),
-                },
-            )
             tier2_img, tier2_desc = self._tier2_visual(src_img, query_feat)
             self._set_flow_image("tier2", tier2_img, tier2_desc)
 
@@ -974,20 +817,6 @@ class BirdImageSearchApp:
                 # keep retrieval signal mostly from Tier-2 (indexed algorithmic embedding)
                 # because Tier-1/Tier-3 quick query features are only approximate.
                 rerank_weights_override = (0.0, 1.0, 0.0)
-                _agent_debug_log(
-                    run_id="post-fix",
-                    hypothesis_id="H6",
-                    location="bird_search_gui.py:search",
-                    message="External low-confidence robust mode enabled",
-                    data={
-                        "first_pass_k": int(first_pass_k),
-                        "robust_k": int(robust_k),
-                        "top1_first_pass": float(pre_flags["top1_score"]),
-                        "margin_first_pass": float(pre_flags["margin"]),
-                        "rerank_weights_override": [float(x) for x in rerank_weights_override],
-                        "groove_rank_in_tier2_pool": groove_rank_pool,
-                    },
-                )
             else:
                 # 2) AQE query expansion.
                 expanded_query = self._apply_query_expansion(query_feat, first_pass)
@@ -1006,17 +835,6 @@ class BirdImageSearchApp:
                 confidence_flags=pre_flags,
             )
             groove_rank_final = self._find_species_rank(results)
-            _agent_debug_log(
-                run_id="post-fix",
-                hypothesis_id="H7",
-                location="bird_search_gui.py:search",
-                message="Final result target-species rank",
-                data={
-                    "result_size": len(results),
-                    "groove_rank_in_final": groove_rank_final,
-                    "top5_species": [str(x.get("species_name", "")) for x in results[:5]],
-                },
-            )
             flags = self._confidence_flags(path, tier2_candidates)
             self._show_query_image(path)
             self._render_results(results)

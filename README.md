@@ -1,15 +1,17 @@
 # Bird Image Retrieval System
 
-A content-based image retrieval (CBIR) project for searching visually similar bird images. The system processes bird images, extracts visual features, stores image metadata and feature vectors, then returns Top-K similar images through a desktop GUI.
+A content-based image retrieval (CBIR) project for searching visually similar bird images.  
+The system builds an image retrieval pipeline from CUB-200-2011 metadata, extracts visual features, stores metadata and feature vectors, and returns Top-K similar bird images through a desktop GUI.
 
-## Main Features
+## Features
 
 - Build a filtered bird image dataset from CUB-200-2011 metadata.
-- Preprocess images using bounding boxes and resize/crop logic.
+- Crop and resize bird images using bounding boxes.
 - Extract multi-tier visual features, including color, texture, shape and algorithmic descriptors.
 - Store image metadata and feature paths in SQLite.
 - Build a FAISS index for vector similarity search.
-- Provide a Tkinter-based GUI for querying bird images and viewing Top-K results.
+- Search visually similar bird images from a Tkinter GUI.
+- Provide additional scripts for metadata/database generation and feature-weight tuning.
 
 ## Technologies
 
@@ -17,20 +19,22 @@ A content-based image retrieval (CBIR) project for searching visually similar bi
 - Tkinter
 - SQLite
 - FAISS
-- NumPy, pandas, scikit-learn, scikit-image
+- NumPy, pandas
+- scikit-learn, scikit-image
 - Pillow, matplotlib
 
 ## Project Structure
 
 ```text
 bird-image-retrieval/
-├── bird_search_gui.py                 # Main search GUI
-├── pipeline_dashboard_gui.py           # Pipeline/dashboard GUI
-├── build_cub_perched_side_dataset.py   # Dataset building entry point
-├── filter_and_save_dataset.py          # Filtering helper script
-├── run_metadata_db.py                  # Metadata/database script
-├── tune_feature_weights.py             # Feature weighting helper
-├── cub_pipeline/                       # Core pipeline modules
+├── bird_search_gui.py                  # Main CBIR search GUI
+├── pipeline_dashboard_gui.py            # Pipeline dashboard GUI
+├── build_cub_perched_side_dataset.py    # Pipeline entry point
+├── filter_and_save_dataset.py           # Dataset filtering helper
+├── run_metadata_db.py                   # SQLite/FAISS build and search test
+├── run_cnn_models.py                    # Tier-2 embedding generation script
+├── tune_feature_weights.py              # Feature weighting helper
+├── cub_pipeline/                        # Core pipeline modules
 │   ├── metadata.py
 │   ├── filtering.py
 │   ├── processing.py
@@ -38,37 +42,97 @@ bird-image-retrieval/
 │   ├── retrieval_db.py
 │   └── pipeline.py
 ├── requirements.txt
+├── requirements.base.txt
 └── README.md
 ```
 
 ## Dataset
 
-This repository does **not** include the CUB-200-2011 dataset or generated feature files because they are large. Download the dataset from Kaggle:
+This repository does **not** include the CUB-200-2011 dataset or generated feature/index files because they are large.
 
-https://www.kaggle.com/datasets/wenewone/cub2002011
+Download the CUB-200-2011 dataset and place it locally using this structure:
 
-After downloading, extract the dataset locally and configure the dataset path according to the scripts/configuration in the project.
+```text
+bird-image-retrieval/
+└── CUB_200_2011/
+    └── CUB_200_2011/
+        ├── images/
+        ├── attributes/
+        ├── parts/
+        ├── images.txt
+        ├── image_class_labels.txt
+        ├── classes.txt
+        └── bounding_boxes.txt
+```
+
+The default dataset path is configured in:
+
+```text
+cub_pipeline/config.py
+```
+
+Default value:
+
+```python
+CUB_ROOT = "./CUB_200_2011/CUB_200_2011"
+```
+
+If the dataset is stored in another location, update `CUB_ROOT` before running the pipeline.
 
 ## Installation
 
+Create and activate a virtual environment:
+
 ```bash
 python -m venv .venv
-.venv\Scripts\activate      # Windows
-# source .venv/bin/activate    # macOS/Linux
+```
+
+On Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+On macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+For platform-specific requirements, see:
+
+```text
+requirements.base.txt
+requirements.macos.txt
+requirements.linux-cuda.txt
 ```
 
 ## Usage
 
-Build/process the dataset first, then run the GUI:
+### 1. Build the processed dataset and retrieval index
 
 ```bash
 python -m cub_pipeline.pipeline
+```
+
+This step filters images, extracts features, builds SQLite metadata and creates a FAISS index.
+
+### 2. Run the search GUI
+
+```bash
 python bird_search_gui.py
 ```
 
-Depending on the local dataset path and generated files, you may need to update the configuration before running the full pipeline.
+The GUI allows users to choose a query image and view the Top-K visually similar bird images.
 
 ## Notes
 
-This is an academic project focused on multimedia database and image retrieval. The repository contains the source code and pipeline structure; dataset files and generated indexes are excluded from GitHub for size and licensing reasons.
+- This is an academic portfolio project focused on multimedia databases and content-based image retrieval.
+- Dataset files, generated features, SQLite databases and FAISS indexes are excluded from GitHub.
+- The current implementation focuses on visual feature extraction and vector similarity search rather than deep learning model training.

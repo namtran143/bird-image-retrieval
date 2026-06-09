@@ -8,18 +8,18 @@ from cub_pipeline.features import extract_efficientnetv2_embeddings
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Khoi tao va chay Tier-2 algorithmic embedding tren dataset da xu ly.")
-    parser.add_argument("--output-dir", default="./dataset_processed", help="Thu muc output cua pipeline.")
-    parser.add_argument("--limit", type=int, default=0, help="So anh toi da de chay test nhanh (0 = tat ca).")
+    parser = argparse.ArgumentParser(description="Generate Tier-2 algorithmic embeddings for the processed dataset.")
+    parser.add_argument("--output-dir", default="./dataset_processed", help="Pipeline output directory.")
+    parser.add_argument("--limit", type=int, default=0, help="Maximum number of images for a quick test run (0 = all).")
     parser.add_argument(
         "--allow-missing-torch",
         action="store_true",
-        help="Tham so cu de tuong thich (khong can torch trong pipeline algorithmic).",
+        help="Legacy compatibility flag; Torch is not required for the algorithmic pipeline.",
     )
     parser.add_argument(
         "--cub-root",
         default="./CUB_200_2011/CUB_200_2011",
-        help="Thu muc CUB goc (can de fit anatomy priors cho AG-SFP).",
+        help="CUB root directory used to fit anatomy priors for AG-SFP.",
     )
     return parser.parse_args()
 

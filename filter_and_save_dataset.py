@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Loc anh (tu the dau / perching), crop bbox, chuan hoa huong nhin, luu JPEG + metadata.csv.
-Cung luong xu ly voi buoc dau cua cub_pipeline.pipeline.main(), khong chay feature / FAISS.
+Filter CUB bird images, crop bounding boxes, normalize orientation and save JPEG files with metadata.csv.
+This script runs the first processing stage without feature extraction or FAISS indexing.
 
-Vi du:
+Example:
   python3 filter_and_save_dataset.py \\
     --cub-root ./CUB_200_2011/CUB_200_2011 \\
     --output-dir ./dataset_process
@@ -18,19 +18,19 @@ import sys
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Loc anh CUB (perching), luu anh da xu ly va metadata.csv vao output-dir."
+        description="Filter CUB bird images and save processed images with metadata.csv."
     )
     p.add_argument(
         "--cub-root",
         default=os.environ.get("CUB_ROOT", "./CUB_200_2011/CUB_200_2011"),
-        help="Thu muc goc CUB_200_2011 (chua images/, attributes/, ...). Mac dinh: ./CUB_200_2011/CUB_200_2011 hoac bien CUB_ROOT.",
+        help="Root directory of CUB_200_2011 containing images/, attributes/ and related metadata files.",
     )
     p.add_argument(
         "--output-dir",
         default="./dataset_process",
-        help="Thu muc output: images/ + metadata.csv. Mac dinh: ./dataset_process",
+        help="Output directory containing images/ and metadata.csv.",
     )
-    p.add_argument("--target-size", type=int, default=224, help="Canh crop resize (vuong). Mac dinh: 224")
+    p.add_argument("--target-size", type=int, default=224, help="Square resize dimension. Default: 224")
     p.add_argument(
         "--min-images",
         type=int,

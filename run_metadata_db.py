@@ -9,20 +9,20 @@ from cub_pipeline.retrieval_db import build_metadata_sqlite_and_faiss, search_si
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Tao SQLite + FAISS va test tim kiem top-k.")
-    parser.add_argument("--output-dir", default="./dataset_processed", help="Thu muc output cua pipeline.")
-    parser.add_argument("--sqlite-path", default="birds.db", help="Duong dan file SQLite.")
-    parser.add_argument("--faiss-path", default="birds.faiss", help="Duong dan file FAISS index.")
-    parser.add_argument("--metric", choices=["cosine", "l2"], default="cosine", help="Metric cho FAISS.")
-    parser.add_argument("--query-image-id", type=int, default=0, help="img_id de demo search. 0 = lay anh dau tien.")
-    parser.add_argument("--top-k", type=int, default=5, help="So ket qua tra ve.")
+    parser = argparse.ArgumentParser(description="Build SQLite + FAISS index and test Top-K retrieval.")
+    parser.add_argument("--output-dir", default="./dataset_processed", help="Pipeline output directory.")
+    parser.add_argument("--sqlite-path", default="birds.db", help="SQLite file path.")
+    parser.add_argument("--faiss-path", default="birds.faiss", help="FAISS index file path.")
+    parser.add_argument("--metric", choices=["cosine", "l2"], default="cosine", help="FAISS similarity metric.")
+    parser.add_argument("--query-image-id", type=int, default=0, help="Image ID for demo search. 0 means the first available image.")
+    parser.add_argument("--top-k", type=int, default=5, help="Number of returned results.")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     use_cosine = args.metric == "cosine"
-    # Luon build lai DB khi chay script doc lap (khong dung nhanh cache SQLite/FAISS).
+    # Rebuild the database and FAISS index when running this script independently.
     summary = build_metadata_sqlite_and_faiss(
         output_dir=args.output_dir,
         sqlite_path=args.sqlite_path,
